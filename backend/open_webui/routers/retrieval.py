@@ -65,6 +65,10 @@ from open_webui.internal.db import get_async_db, get_async_session
 from open_webui.models.files import FileModel, Files, FileUpdateForm
 from open_webui.models.knowledge import Knowledges
 
+# --- BEGIN EXTERNAL INGESTION PATCH ---
+from open_webui.retrieval.external_service import process_file_external_ingestion
+
+# --- END EXTERNAL INGESTION PATCH ---
 # Document loaders
 from open_webui.retrieval.loaders.youtube import YoutubeLoader, YoutubeTranscriptError
 from open_webui.retrieval.utils import (
@@ -350,6 +354,23 @@ RETRIEVAL_CONFIG_KEYS = {
     'RAG_EXTERNAL_RERANKER_API_KEY': 'rag.external_reranker_api_key',
     'RAG_EXTERNAL_RERANKER_TIMEOUT': 'rag.external_reranker_timeout',
     'RAG_EXTERNAL_RERANKER_URL': 'rag.external_reranker_url',
+    # --- BEGIN EXTERNAL RETRIEVAL PATCH ---
+    # update_rag_config saves all ConfigForm fields through this map.
+    # Thus the external RAG settings need no custom save code.
+    'RAG_RETRIEVAL_ENGINE': 'rag.retrieval_engine',
+    'RAG_EXTERNAL_RETRIEVAL_URL': 'rag.external_retrieval_url',
+    'RAG_EXTERNAL_RETRIEVAL_API_KEY': 'rag.external_retrieval_api_key',
+    'RAG_EXTERNAL_RETRIEVAL_TIMEOUT': 'rag.external_retrieval_timeout',
+    'RAG_EXTERNAL_BYPASS_QUERY_GENERATION': 'rag.external_bypass_query_generation',
+    'RAG_EXTERNAL_MESSAGE_COUNT': 'rag.external_message_count',
+    'RAG_EXTERNAL_USER_MESSAGES_ONLY': 'rag.external_user_messages_only',
+    # --- END EXTERNAL RETRIEVAL PATCH ---
+    # --- BEGIN EXTERNAL INGESTION PATCH ---
+    'EXTERNAL_INGESTION_ENGINE': 'rag.external_ingestion_engine',
+    'EXTERNAL_INGESTION_URL': 'rag.external_ingestion_url',
+    'EXTERNAL_INGESTION_API_KEY': 'rag.external_ingestion_api_key',
+    'EXTERNAL_INGESTION_TIMEOUT': 'rag.external_ingestion_timeout',
+    # --- END EXTERNAL INGESTION PATCH ---
     'RAG_FULL_CONTEXT': 'rag.full_context',
     'RAG_FULL_TEXT_CHAR_THRESHOLD': 'rag.full_context_char_threshold',
     'RAG_OLLAMA_API_KEY': 'rag.ollama.api_key',
@@ -671,6 +692,21 @@ async def get_rag_config(request: Request, user=Depends(get_admin_user)):
         'RAG_EXTERNAL_RERANKER_URL': config['rag.external_reranker_url'],
         'RAG_EXTERNAL_RERANKER_API_KEY': config['rag.external_reranker_api_key'],
         'RAG_EXTERNAL_RERANKER_TIMEOUT': config['rag.external_reranker_timeout'],
+        # --- BEGIN EXTERNAL RETRIEVAL PATCH ---
+        'RAG_RETRIEVAL_ENGINE': config['rag.retrieval_engine'],
+        'RAG_EXTERNAL_RETRIEVAL_URL': config['rag.external_retrieval_url'],
+        'RAG_EXTERNAL_RETRIEVAL_API_KEY': config['rag.external_retrieval_api_key'],
+        'RAG_EXTERNAL_RETRIEVAL_TIMEOUT': config['rag.external_retrieval_timeout'],
+        'RAG_EXTERNAL_BYPASS_QUERY_GENERATION': config['rag.external_bypass_query_generation'],
+        'RAG_EXTERNAL_MESSAGE_COUNT': config['rag.external_message_count'],
+        'RAG_EXTERNAL_USER_MESSAGES_ONLY': config['rag.external_user_messages_only'],
+        # --- END EXTERNAL RETRIEVAL PATCH ---
+        # --- BEGIN EXTERNAL INGESTION PATCH ---
+        'EXTERNAL_INGESTION_ENGINE': config['rag.external_ingestion_engine'],
+        'EXTERNAL_INGESTION_URL': config['rag.external_ingestion_url'],
+        'EXTERNAL_INGESTION_API_KEY': config['rag.external_ingestion_api_key'],
+        'EXTERNAL_INGESTION_TIMEOUT': config['rag.external_ingestion_timeout'],
+        # --- END EXTERNAL INGESTION PATCH ---
         # Chunking settings
         'TEXT_SPLITTER': config['rag.text_splitter'],
         'RAG_TOKENIZER_MODEL': config['rag.tokenizer_model'],
@@ -925,6 +961,23 @@ class ConfigForm(BaseModel):
     RAG_EXTERNAL_RERANKER_API_KEY: str | None = None
     RAG_EXTERNAL_RERANKER_TIMEOUT: str | None = None
 
+    # --- BEGIN EXTERNAL RETRIEVAL PATCH ---
+    RAG_RETRIEVAL_ENGINE: str | None = None
+    RAG_EXTERNAL_RETRIEVAL_URL: str | None = None
+    RAG_EXTERNAL_RETRIEVAL_API_KEY: str | None = None
+    RAG_EXTERNAL_RETRIEVAL_TIMEOUT: str | None = None
+    RAG_EXTERNAL_BYPASS_QUERY_GENERATION: bool | None = None
+    RAG_EXTERNAL_MESSAGE_COUNT: int | None = None
+    RAG_EXTERNAL_USER_MESSAGES_ONLY: bool | None = None
+    # --- END EXTERNAL RETRIEVAL PATCH ---
+
+    # --- BEGIN EXTERNAL INGESTION PATCH ---
+    EXTERNAL_INGESTION_ENGINE: str | None = None
+    EXTERNAL_INGESTION_URL: str | None = None
+    EXTERNAL_INGESTION_API_KEY: str | None = None
+    EXTERNAL_INGESTION_TIMEOUT: str | None = None
+    # --- END EXTERNAL INGESTION PATCH ---
+
     # Chunking settings
     TEXT_SPLITTER: str | None = None
     RAG_TOKENIZER_MODEL: str | None = None
@@ -1136,6 +1189,21 @@ async def update_rag_config(request: Request, form_data: ConfigForm, user=Depend
         'RAG_EXTERNAL_RERANKER_URL': config['rag.external_reranker_url'],
         'RAG_EXTERNAL_RERANKER_API_KEY': config['rag.external_reranker_api_key'],
         'RAG_EXTERNAL_RERANKER_TIMEOUT': config['rag.external_reranker_timeout'],
+        # --- BEGIN EXTERNAL RETRIEVAL PATCH ---
+        'RAG_RETRIEVAL_ENGINE': config['rag.retrieval_engine'],
+        'RAG_EXTERNAL_RETRIEVAL_URL': config['rag.external_retrieval_url'],
+        'RAG_EXTERNAL_RETRIEVAL_API_KEY': config['rag.external_retrieval_api_key'],
+        'RAG_EXTERNAL_RETRIEVAL_TIMEOUT': config['rag.external_retrieval_timeout'],
+        'RAG_EXTERNAL_BYPASS_QUERY_GENERATION': config['rag.external_bypass_query_generation'],
+        'RAG_EXTERNAL_MESSAGE_COUNT': config['rag.external_message_count'],
+        'RAG_EXTERNAL_USER_MESSAGES_ONLY': config['rag.external_user_messages_only'],
+        # --- END EXTERNAL RETRIEVAL PATCH ---
+        # --- BEGIN EXTERNAL INGESTION PATCH ---
+        'EXTERNAL_INGESTION_ENGINE': config['rag.external_ingestion_engine'],
+        'EXTERNAL_INGESTION_URL': config['rag.external_ingestion_url'],
+        'EXTERNAL_INGESTION_API_KEY': config['rag.external_ingestion_api_key'],
+        'EXTERNAL_INGESTION_TIMEOUT': config['rag.external_ingestion_timeout'],
+        # --- END EXTERNAL INGESTION PATCH ---
         # Chunking settings
         'TEXT_SPLITTER': config['rag.text_splitter'],
         'RAG_TOKENIZER_MODEL': config['rag.tokenizer_model'],
@@ -1829,28 +1897,85 @@ async def index_file(
                     await db.commit()
 
                     # External embedding API takes time (5-60s+).
-                    # Subsequent updates use fresh async sessions.
-                    # NOTE: save_docs_to_vector_db is a sync function that
-                    # calls asyncio.run_coroutine_threadsafe(..., main_loop).result()
-                    # which blocks the calling thread.  We MUST run it in a
-                    # worker thread to avoid deadlocking the event loop.
-                    result = True
-                    for name in collection_names:
-                        result = await run_in_threadpool(
-                            save_docs_to_vector_db,
-                            request,
-                            docs=docs,
-                            collection_name=name,
-                            config=config,
-                            metadata={
-                                'file_id': file.id,
-                                'name': file.filename,
-                                'hash': hash,
-                            },
-                            add=(True if form_data.collection_name else False),
-                            user=user,
+
+                    # --- BEGIN EXTERNAL INGESTION PATCH ---
+                    # When EXTERNAL_INGESTION_ENGINE == "external", delegate
+                    # chunk + embed + vector-store to the external ingestion
+                    # service. Pre-extracted content (form_data.content) keeps
+                    # the in-process pipeline; everything else (fresh upload,
+                    # KB add/update, reindex) routes to the external service,
+                    # which is idempotent per file_id via overwrite=true.
+                    _use_external_ingest = (
+                        config['rag.external_ingestion_engine'] == 'external' and not form_data.content and bool(file.path)
+                    )
+
+                    if _use_external_ingest:
+                        _s3_bucket, _s3_key = None, None
+                        if file.path.startswith('s3://'):
+                            _without_scheme = file.path[len('s3://') :]
+                            if '/' in _without_scheme:
+                                _s3_bucket, _s3_key = _without_scheme.split('/', 1)
+
+                        # Reindex / KB-add paths skip the fresh-upload branch
+                        # above, so the local `file_path` variable may be
+                        # unset. Fetch a local copy on demand for multipart
+                        # fallback; S3 mode doesn't need it.
+                        _local_file_path = None
+                        if not _s3_bucket:
+                            try:
+                                _local_file_path = await asyncio.to_thread(Storage.get_file, file.path)
+                            except Exception:
+                                _local_file_path = None
+
+                        _timeout_str = config['rag.external_ingestion_timeout']
+                        _timeout = int(_timeout_str) if _timeout_str else 300
+
+                        _ingest_result = await asyncio.to_thread(
+                            process_file_external_ingestion,
+                            url=config['rag.external_ingestion_url'],
+                            api_key=config['rag.external_ingestion_api_key'],
+                            file_id=file.id,
+                            filename=file.filename,
+                            collection_name=collection_name,
+                            user_id=file.user_id,
+                            local_file_path=_local_file_path,
+                            s3_bucket=_s3_bucket,
+                            s3_key=_s3_key,
+                            timeout=_timeout,
                         )
-                    log.info('added %s items to collection %s', len(docs), collection_name)
+
+                        result = bool(_ingest_result and _ingest_result.get('status'))
+                        if not result:
+                            _err = (_ingest_result or {}).get('error') or 'External ingestion failed'
+                            raise Exception(_err)
+                        log.info(
+                            f'external ingestion completed for file {file.id}: '
+                            f'chunks={(_ingest_result or {}).get("chunks_count")}'
+                        )
+                    else:
+                        # Subsequent updates use fresh async sessions.
+                        # NOTE: save_docs_to_vector_db is a sync function that
+                        # calls asyncio.run_coroutine_threadsafe(..., main_loop).result()
+                        # which blocks the calling thread.  We MUST run it in a
+                        # worker thread to avoid deadlocking the event loop.
+                        result = True
+                        for name in collection_names:
+                            result = await run_in_threadpool(
+                                save_docs_to_vector_db,
+                                request,
+                                docs=docs,
+                                collection_name=name,
+                                config=config,
+                                metadata={
+                                    'file_id': file.id,
+                                    'name': file.filename,
+                                    'hash': hash,
+                                },
+                                add=(True if form_data.collection_name else False),
+                                user=user,
+                            )
+                        log.info('added %s items to collection %s', len(docs), collection_name)
+                    # --- END EXTERNAL INGESTION PATCH ---
 
                     if result:
                         # Fresh session for the final update.
