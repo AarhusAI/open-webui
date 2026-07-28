@@ -1229,3 +1229,60 @@ async def user_groups_response(user_id, include_inherited, db):
     direct_ids = {g.id for g in direct}
     effective = await Groups.get_groups_by_member_id(user_id, db=db, include_inherited=True)
     return [{**g.model_dump(), 'membership_type': 'direct' if g.id in direct_ids else 'inherited'} for g in effective]
+
+
+############################
+# Admin: User API Key Management
+# PATCH (AarhusAI/open-webui#41, ticket 5511): let admins mint/read/revoke API keys on behalf of
+# users, since users can no longer create their own (see auths.py /api_key).
+############################
+
+
+@router.post('/{user_id}/api_key', response_model=ApiKey)
+async def generate_api_key_for_user(
+    user_id: str,
+    user=Depends(get_admin_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    target_user = await Users.get_user_by_id(user_id, db=db)
+    if not target_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=ERROR_MESSAGES.USER_NOT_FOUND,
+        )
+
+    api_key = create_api_key()
+    success = await Users.update_user_api_key_by_id(user_id, api_key, db=db)
+
+    if success:
+        return {'api_key': api_key}
+    else:
+        raise HTTPException(500, detail=ERROR_MESSAGES.CREATE_API_KEY_ERROR)
+
+
+@router.get('/{user_id}/api_key', response_model=ApiKey)
+async def get_api_key_for_user(
+    user_id: str,
+    user=Depends(get_admin_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    api_key = await Users.get_user_api_key_by_id(user_id, db=db)
+    if api_key:
+        return {'api_key': api_key}
+    else:
+        raise HTTPException(404, detail=ERROR_MESSAGES.API_KEY_NOT_FOUND)
+
+
+@router.delete('/{user_id}/api_key', response_model=bool)
+async def delete_api_key_for_user(
+    user_id: str,
+    user=Depends(get_admin_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    target_user = await Users.get_user_by_id(user_id, db=db)
+    if not target_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=ERROR_MESSAGES.USER_NOT_FOUND,
+        )
+    return await Users.delete_user_api_key_by_id(user_id, db=db)
