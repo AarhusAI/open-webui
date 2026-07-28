@@ -1909,7 +1909,9 @@
 					</SidebarSection>
 				</div>
 
-				<div class="px-1 pt-1 pb-1.5 sticky bottom-0 z-10 -mt-2 sidebar">
+				<!-- PATCH ADD LOGO TO SIDEBAR: pb-[50px]-class added -->
+				<div class="px-1 pt-1 pb-1.5 sticky bottom-0 z-10 -mt-2 sidebar pb-[50px]">
+					<!-- /PATCH ADD LOGO TO SIDEBAR -->
 					{#if !inboxOpened && $selectedChatIds.size > 0}
 						<div
 							class="flex items-center justify-between gap-1 px-2 py-0.5 text-[0.6875rem] text-gray-500 dark:text-gray-400"
@@ -2003,6 +2005,21 @@
 					</div>
 				</div>
 			</div>
+			<!-- PATCH ADD LOGO TO SIDEBAR -->
+			<div class="relative">
+				<div
+					class="-mb-2 flex items-center py-2.5 px-4.5 w-full bg-gray-800 absolute left-0 bottom-0 z-20"
+				>
+					<div class="self-center mr-3">
+						<img
+							src={$config?.extended_features?.logo_url}
+							class="max-w-[150px] object-cover"
+							alt=""
+						/>
+					</div>
+				</div>
+			</div>
+			<!-- /PATCH ADD LOGO TO SIDEBAR -->
 		</div>
 
 		{#if !$mobile && visible}
